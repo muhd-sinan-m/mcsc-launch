@@ -217,6 +217,7 @@ const getTimerDisplay = (seconds: number): string => {
   if (seconds === 2) return 'Ready'
   if (seconds === 1) return 'For the'
   if (seconds === 0) return 'Change'
+  if (seconds < 0) return 'mcsc.marian.cloud'
   return String(seconds)
 }
 
@@ -233,7 +234,8 @@ export default function LaunchPage() {
   const animFrameRef = useRef<number | null>(null)
   const decayFrameRef = useRef<number | null>(null)
   const startTimeRef = useRef<number>(0)
-
+  const isHoldingRef = useRef(false)
+  const globalReleaseHandlerRef = useRef<(() => void) | null>(null)
   // Parallax mouse tracking
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
@@ -309,15 +311,31 @@ export default function LaunchPage() {
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
       if (decayFrameRef.current) cancelAnimationFrame(decayFrameRef.current)
+      cleanupGlobalRelease()
     }
   }, [])
 
+  const cleanupGlobalRelease = () => {
+    if (globalReleaseHandlerRef.current) {
+      window.removeEventListener('pointerup', globalReleaseHandlerRef.current)
+      window.removeEventListener('pointercancel', globalReleaseHandlerRef.current)
+      window.removeEventListener('mouseup', globalReleaseHandlerRef.current)
+      window.removeEventListener('touchend', globalReleaseHandlerRef.current)
+      window.removeEventListener('touchcancel', globalReleaseHandlerRef.current)
+      window.removeEventListener('keyup', globalReleaseHandlerRef.current)
+      globalReleaseHandlerRef.current = null
+    }
+  }
+
   const cancelHolding = () => {
+    cleanupGlobalRelease()
+    isHoldingRef.current = false
+    setIsHolding(false)
+
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current)
       animFrameRef.current = null
     }
-    setIsHolding(false)
 
     if (decayFrameRef.current) {
       cancelAnimationFrame(decayFrameRef.current)
@@ -335,12 +353,16 @@ export default function LaunchPage() {
     decayFrameRef.current = requestAnimationFrame(decay)
   }
 
-  const startHolding = (e: React.SyntheticEvent) => {
+  const startHolding = (e?: React.SyntheticEvent | KeyboardEvent) => {
     if (phase !== 'idle') return
+    if (isHoldingRef.current) return // Avoid duplicate triggers
 
-    const nativeEvt = e.nativeEvent
+    const nativeEvt = e ? ('nativeEvent' in e ? e.nativeEvent : e) : null
     if (nativeEvt instanceof MouseEvent && nativeEvt.button !== 0) return
-    if (nativeEvt instanceof KeyboardEvent && nativeEvt.key !== ' ' && nativeEvt.key !== 'Enter') return
+    if (nativeEvt instanceof KeyboardEvent) {
+      if (nativeEvt.repeat) return
+      if (nativeEvt.key !== ' ' && nativeEvt.code !== 'Space' && nativeEvt.key !== 'Enter') return
+    }
 
     if (decayFrameRef.current) {
       cancelAnimationFrame(decayFrameRef.current)
@@ -349,10 +371,33 @@ export default function LaunchPage() {
       cancelAnimationFrame(animFrameRef.current)
     }
 
+    isHoldingRef.current = true
     setIsHolding(true)
     startTimeRef.current = Date.now() - holdProgress * HOLD_DURATION
 
+    cleanupGlobalRelease()
+
+    const handleRelease = (evt?: Event) => {
+      if (evt instanceof KeyboardEvent) {
+        if (evt.code === 'Space' || evt.key === ' ' || evt.key === 'Enter') {
+          cancelHolding()
+        }
+      } else {
+        cancelHolding()
+      }
+    }
+    globalReleaseHandlerRef.current = handleRelease
+
+    window.addEventListener('pointerup', handleRelease, { once: true })
+    window.addEventListener('pointercancel', handleRelease, { once: true })
+    window.addEventListener('mouseup', handleRelease, { once: true })
+    window.addEventListener('touchend', handleRelease, { once: true })
+    window.addEventListener('touchcancel', handleRelease, { once: true })
+    window.addEventListener('keyup', handleRelease)
+
     const update = () => {
+      if (!isHoldingRef.current) return
+
       const elapsed = Date.now() - startTimeRef.current
       const p = Math.min(elapsed / HOLD_DURATION, 1)
       setHoldProgress(p)
@@ -360,6 +405,8 @@ export default function LaunchPage() {
       if (p < 1) {
         animFrameRef.current = requestAnimationFrame(update)
       } else {
+        cleanupGlobalRelease()
+        isHoldingRef.current = false
         setIsHolding(false)
         setHoldProgress(0)
         setPhase('council')
@@ -370,15 +417,48 @@ export default function LaunchPage() {
     animFrameRef.current = requestAnimationFrame(update)
   }
 
+  // ─── Global Keyboard listener for Spacebar & Enter hold to launch ───
+  useEffect(() => {
+    if (phase !== 'idle') return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const targetTag = (e.target as HTMLElement)?.tagName?.toLowerCase()
+      if (targetTag === 'input' || targetTag === 'textarea' || (e.target as HTMLElement)?.isContentEditable) {
+        return
+      }
+
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+        if (e.repeat) return
+        e.preventDefault()
+        startHolding(e)
+      }
+    }
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault()
+        cancelHolding()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keyup', handleKeyUp)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keyup', handleKeyUp)
+    }
+  }, [phase])
+
   // Live 10s countdown timer & auto redirect
   useEffect(() => {
     if (phase === 'council') {
       const interval = setInterval(() => {
         setRedirectTime((prev) => {
-          if (prev <= 0) {
+          if (prev <= -3) {
             clearInterval(interval)
             window.location.href = 'https://mcsc.marian.cloud'
-            return 0
+            return -3
           }
           return prev - 1
         })
@@ -597,24 +677,18 @@ export default function LaunchPage() {
             className={styles.holdMessage}
             animate={{ opacity: isHolding ? 0.95 : 0.7, y: isHolding ? -2 : 0 }}
           >
-            {isHolding ? 'KEEP HOLDING TO LAUNCH...' : 'PRESS & HOLD'}
+            {isHolding ? 'LAUNCHING...' : 'PRESS & HOLD'}
           </motion.span>
 
           <div className={styles.buttonWrapper}>
             <motion.button
               className={`${styles.launchBtn} ${isHolding ? styles.holding : ''}`}
               onPointerDown={startHolding}
-              onPointerUp={cancelHolding}
-              onPointerLeave={cancelHolding}
-              onPointerCancel={cancelHolding}
-              onMouseDown={startHolding}
-              onMouseUp={cancelHolding}
-              onMouseLeave={cancelHolding}
               onTouchStart={startHolding}
-              onTouchEnd={cancelHolding}
-              onTouchCancel={cancelHolding}
+              onMouseDown={startHolding}
+              onContextMenu={(e) => e.preventDefault()}
               onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') startHolding(e)
+                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startHolding(e)
               }}
               onKeyUp={cancelHolding}
               animate={{
@@ -637,7 +711,7 @@ export default function LaunchPage() {
               <span className={styles.launchBtnInner}>
                 <span className={styles.launchTextMain}>
                   {isHolding
-                    ? `HOLDING... ${Math.round(holdProgress * 100)}%`
+                    ? `LAUNCHING... ${Math.round(holdProgress * 100)}%`
                     : 'LAUNCH'}
                 </span>
               </span>
@@ -724,26 +798,52 @@ export default function LaunchPage() {
                 <div className={styles.councilDivider} />
               </motion.header>
 
-              {/* 1. 10s Live Countdown Timer (Placed ABOVE Main 2 Executive Cards) */}
-              <motion.div
-                className={styles.redirectTimerBar}
+              {/* 1. Live Countdown Timer -> Site URL Badge with FocusReveal */}
+              <motion.a
+                href="https://mcsc.marian.cloud"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${styles.redirectTimerBar} ${redirectTime < 0 ? styles.redirectTimerBarUrl : ''}`}
                 initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.15, duration: 0.4, ease: SMOOTH_EASE }}
+                animate={{ opacity: 1, scale: redirectTime < 0 ? 1.22 : 1 }}
+                transition={{
+                  scale: { type: 'spring', stiffness: 220, damping: 18 },
+                  opacity: { delay: 0.15, duration: 0.4, ease: SMOOTH_EASE },
+                }}
+                title="Visit mcsc.marian.cloud"
               >
                 <AnimatePresence mode="wait">
-                  <motion.span
-                    key={redirectTime}
-                    className={styles.redirectTimerNum}
-                    initial={{ opacity: 0, y: 8, scale: 0.92 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.92 }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                  >
-                    {getTimerDisplay(redirectTime)}
-                  </motion.span>
+                  {redirectTime < 0 ? (
+                    <motion.div
+                      key="focus-url"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <FocusReveal
+                        text="mcsc.marian.cloud"
+                        as="span"
+                        className={styles.redirectTimerUrl}
+                        blur={20}
+                        staggerFrom="start"
+                        transition={{ duration: 0.35, staggerChildren: 0.03 }}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.span
+                      key={redirectTime}
+                      className={styles.redirectTimerNum}
+                      initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -8, scale: 0.92 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                    >
+                      {getTimerDisplay(redirectTime)}
+                    </motion.span>
+                  )}
                 </AnimatePresence>
-              </motion.div>
+              </motion.a>
 
               {/* 2. Executive Leadership Section (Chairman & Vice Chairperson — Loads First) */}
               <section className={styles.execSection}>
