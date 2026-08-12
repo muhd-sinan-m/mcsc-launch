@@ -53,6 +53,82 @@
       rgba(7, 11, 21, 0.85) 100%);
 }
 
+/* ── Discrete Top Edge Volume Control Bar ── */
+.topVolumeControl {
+  position: fixed;
+  top: 14px;
+  right: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(7, 11, 21, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 30px;
+  opacity: 0.35;
+  transition: opacity 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+
+.topVolumeControl:hover {
+  opacity: 0.95;
+  border-color: rgba(14, 165, 233, 0.4);
+  background: rgba(7, 11, 21, 0.85);
+}
+
+.volumeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mcsc-blue);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.volumeSlider {
+  width: 70px;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.volumeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mcsc-blue);
+  box-shadow: 0 0 8px var(--mcsc-blue);
+  cursor: pointer;
+}
+
+.volumeSlider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mcsc-blue);
+  box-shadow: 0 0 8px var(--mcsc-blue);
+  cursor: pointer;
+  border: none;
+}
+
+.volumeText {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  min-width: 24px;
+}
+
 .curtain {
   position: absolute;
   inset: 0;
@@ -176,54 +252,74 @@
 /* Sub-copy */
 .subcopy {
   font-family: 'Inter', sans-serif;
-  font-size: clamp(12px, 1.4vw, 15px);
-  font-weight: 300;
-  color: rgba(255, 255, 255, 0.70);
-  letter-spacing: 0.04em;
-  margin-bottom: 44px;
-  max-width: 420px;
-  line-height: 1.7;
+  font-size: clamp(16px, 2.2vw, 22px);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 0.05em;
+  margin-bottom: 38px;
+  max-width: 580px;
+  line-height: 1.5;
+  text-shadow: 0 0 16px rgba(14, 165, 233, 0.45), 0 2px 10px rgba(0, 0, 0, 0.7);
 }
 
-/* ── Button area ── */
+/* ── Button area & Press & Hold Button ── */
 .buttonArea {
-  min-height: 56px;
+  min-height: 95px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-top: 6px;
+}
+
+.holdMessage {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--mcsc-blue);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  text-shadow: 0 0 12px rgba(14, 165, 233, 0.5);
+  user-select: none;
+  pointer-events: none;
+}
+
+.buttonWrapper {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
 }
 
-/* Launch button */
 .launchBtn {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 44px;
-  height: 54px;
-  border: 1px solid rgba(14, 165, 233, 0.35);
-  background: rgba(7, 11, 21, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  min-width: 340px;
+  height: 78px;
+  padding: 0 52px;
+  border: 2px solid rgba(14, 165, 233, 0.5);
+  background: rgba(7, 11, 21, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-radius: 100px;
   color: #fff;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   cursor: pointer;
   overflow: hidden;
   user-select: none;
-  box-shadow: 0 0 25px rgba(14, 165, 233, 0.15), 0 0 40px rgba(249, 115, 22, 0.08);
-  transition: border-color 0.4s ease, background 0.4s ease, box-shadow 0.4s ease;
+  touch-action: manipulation;
+  box-shadow: 0 0 40px rgba(14, 165, 233, 0.25), 0 0 70px rgba(249, 115, 22, 0.15);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 
 .launchBtn:hover {
-  border-color: rgba(14, 165, 233, 0.75);
-  background: rgba(14, 165, 233, 0.12);
-  box-shadow: 0 0 35px rgba(14, 165, 233, 0.3), 0 0 50px rgba(249, 115, 22, 0.2);
+  border-color: rgba(14, 165, 233, 0.9);
+  box-shadow: 0 0 50px rgba(14, 165, 233, 0.45), 0 0 80px rgba(249, 115, 22, 0.3);
+  background: rgba(14, 165, 233, 0.15);
 }
 
 .launchBtn:focus-visible {
@@ -231,28 +327,113 @@
   outline-offset: 4px;
 }
 
+.launchBtn.holding {
+  border-color: #f97316;
+  box-shadow: 0 0 60px rgba(249, 115, 22, 0.6), 0 0 100px rgba(14, 165, 233, 0.45);
+}
+
+.launchBtnFill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(2, 132, 199, 0.95) 0%,
+    rgba(14, 165, 233, 0.95) 55%,
+    rgba(249, 115, 22, 1) 100%
+  );
+  border-radius: 100px;
+  pointer-events: none;
+  z-index: 1;
+  will-change: width;
+  box-shadow: 0 0 35px rgba(14, 165, 233, 0.8), 0 0 60px rgba(249, 115, 22, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+}
+
+/* Sweeping metallic glass shimmer effect across progress bar */
+.launchBtnFill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  animation: fillShimmer 1.4s infinite linear;
+}
+
+@keyframes fillShimmer {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.fillSpark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #38bdf8 45%, #f97316 100%);
+  box-shadow: 0 0 20px #ffffff, 0 0 35px #38bdf8, 0 0 50px #f97316;
+  border-radius: 50%;
+  filter: blur(0.5px);
+}
+
 .launchBtnInner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  pointer-events: none;
 }
 
-.launchIcon {
-  font-size: 16px;
-  opacity: 0.9;
-  line-height: 1;
+.launchTextMain {
+  font-family: 'Inter', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.7), 0 0 24px rgba(14, 165, 233, 0.6);
 }
 
 .launchBtnGlow {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center,
-      rgba(14, 165, 233, 0.22) 0%,
-      rgba(249, 115, 22, 0.10) 50%,
+      rgba(14, 165, 233, 0.35) 0%,
+      rgba(249, 115, 22, 0.20) 50%,
       transparent 80%);
   pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.2s ease;
+}
+
+
+
+@media (max-width: 600px) {
+  .launchBtn {
+    min-width: 290px;
+    height: 68px;
+    padding: 0 32px;
+  }
+  .launchTextMain {
+    font-size: 14px;
+  }
+  .launchHint {
+    font-size: 9.5px;
+  }
 }
 
 /* ── CINEMATIC DOOR ARCH PORTAL ── */
@@ -812,15 +993,54 @@
   text-overflow: ellipsis;
 }
 
-/* ── Big Countdown Timer Bar below member cards ── */
+/* ── Custom Frosted Glass Cursor Effect ── */
+.glassCursorHalo {
+  position: fixed;
+  top: -24px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(14, 165, 233, 0.08);
+  border: 1.5px solid rgba(14, 165, 233, 0.45);
+  box-shadow: 0 0 25px rgba(14, 165, 233, 0.35), 0 0 45px rgba(249, 115, 22, 0.2), inset 0 0 15px rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform;
+}
+
+.glassCursorDot {
+  position: fixed;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 12px #ffffff, 0 0 24px var(--mcsc-blue);
+  pointer-events: none;
+  z-index: 10000;
+  will-change: transform;
+}
+
+/* ── Big Countdown Timer Bar (Number-Only Glass Badge) ── */
 .redirectTimerBar {
-  margin-top: 0;
-  transform: translateY(-10px);
+  margin-top: -34px;
+  margin-bottom: 22px;
+  transform: translateY(-42px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 0;
+  width: 64px;
+  height: 64px;
+  background: rgba(10, 14, 26, 0.88);
+  border: 1.5px solid rgba(249, 115, 22, 0.65);
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(249, 115, 22, 0.45), 0 8px 30px rgba(0, 0, 0, 0.75), inset 0 0 20px rgba(249, 115, 22, 0.2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   z-index: 10;
 }
 
@@ -828,8 +1048,8 @@
   font-family: 'Inter', sans-serif;
   font-size: 34px;
   font-weight: 800;
-  color: var(--mcsc-orange);
+  color: #f97316;
   line-height: 1;
-  text-shadow: 0 0 20px rgba(249, 115, 22, 0.6), 0 0 35px rgba(249, 115, 22, 0.3);
-  letter-spacing: 0.05em;
+  text-shadow: 0 0 22px rgba(249, 115, 22, 0.95), 0 0 45px rgba(249, 115, 22, 0.6);
+  letter-spacing: 0.02em;
 }

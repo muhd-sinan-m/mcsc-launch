@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -7,6 +7,9 @@ import {
   useTransform,
 } from 'framer-motion'
 import styles from './LaunchPage.module.css'
+import FocusReveal from './FocusReveal'
+import KineticGrid from './KineticGrid'
+import Text3DFlip from './Text3DFlip'
 
 // ─── Motion constants ────────────────────────────────────────────────────────
 const SPRING_SOFT = { type: 'spring', stiffness: 180, damping: 26 } as const
@@ -40,36 +43,7 @@ const scaleIn = {
   }),
 }
 
-// ─── Word reveal animation ────────────────────────────────────────────────────
-function WordReveal({
-  text,
-  delay = 0,
-  className,
-}: {
-  text: string
-  delay?: number
-  className?: string
-}) {
-  const words = text.split(' ')
-  return (
-    <span className={className} aria-label={text}>
-      {words.map((word, i) => (
-        <span key={i} className={styles.wordWrapper}>
-          <motion.span
-            className={styles.word}
-            variants={fadeUp}
-            custom={delay + i * 0.06}
-            initial="hidden"
-            animate="show"
-          >
-            {word}
-            {i < words.length - 1 ? '\u00A0' : ''}
-          </motion.span>
-        </span>
-      ))}
-    </span>
-  )
-}
+
 
 // ─── Council Members Data ──────────────────────────────────────────────────
 interface RepData {
@@ -236,14 +210,26 @@ const commonCardVariant = {
   }),
 }
 
+
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function LaunchPage() {
   const [phase, setPhase] = useState<'idle' | 'council'>('idle')
   const [redirectTime, setRedirectTime] = useState(5)
 
+  // Hold States
+  const [holdProgress, setHoldProgress] = useState(0)
+  const [isHolding, setIsHolding] = useState(false)
+
+  const HOLD_DURATION = 1300 // 1.3 seconds hold duration
+  const animFrameRef = useRef<number | null>(null)
+  const decayFrameRef = useRef<number | null>(null)
+  const startTimeRef = useRef<number>(0)
+
   // Parallax mouse tracking
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
+
   const bgX = useSpring(useTransform(mouseX, [-1, 1], [-12, 12]), {
     stiffness: 60,
     damping: 20,
@@ -253,9 +239,127 @@ export default function LaunchPage() {
     damping: 20,
   })
 
-  const handleLaunchClick = () => {
-    setPhase('council')
-    setRedirectTime(5)
+  // ─── Ambient Background Music (Plays till new site loads) ───────────────
+  const bgMusicRef = useRef<HTMLAudioElement | null>(null)
+  const [isPlayingBgMusic, setIsPlayingBgMusic] = useState(false)
+  const [bgVolume, setBgVolume] = useState(0.05) // Default 5% volume level
+  const bgVolumeRef = useRef(0.05)
+  bgVolumeRef.current = bgVolume
+
+  useEffect(() => {
+    const audio = new Audio('/audio/ambient-bg.mp3')
+    audio.loop = true
+    audio.volume = bgVolumeRef.current
+    audio.preload = 'auto'
+    bgMusicRef.current = audio
+
+    const startPlayback = () => {
+      if (!bgMusicRef.current) return
+      bgMusicRef.current.volume = bgVolumeRef.current
+      bgMusicRef.current
+        .play()
+        .then(() => {
+          setIsPlayingBgMusic(true)
+        })
+        .catch(() => {
+          // Autoplay policy fallback
+        })
+    }
+
+    startPlayback()
+
+    const handleUserInteraction = () => {
+      if (!isPlayingBgMusic && bgMusicRef.current) {
+        startPlayback()
+      }
+    }
+
+    window.addEventListener('click', handleUserInteraction, { once: true })
+    window.addEventListener('pointerdown', handleUserInteraction, { once: true })
+    window.addEventListener('keydown', handleUserInteraction, { once: true })
+
+    return () => {
+      window.removeEventListener('click', handleUserInteraction)
+      window.removeEventListener('pointerdown', handleUserInteraction)
+      window.removeEventListener('keydown', handleUserInteraction)
+      if (bgMusicRef.current) {
+        bgMusicRef.current.pause()
+        bgMusicRef.current = null
+      }
+    }
+  }, [isPlayingBgMusic])
+
+  // Update volume dynamically whenever slider is adjusted
+  useEffect(() => {
+    if (bgMusicRef.current) {
+      bgMusicRef.current.volume = bgVolume
+    }
+  }, [bgVolume])
+
+  // Cleanup animation frame timers on unmount
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
+      if (decayFrameRef.current) cancelAnimationFrame(decayFrameRef.current)
+    }
+  }, [])
+
+  const cancelHolding = () => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
+    setIsHolding(false)
+
+    if (decayFrameRef.current) {
+      cancelAnimationFrame(decayFrameRef.current)
+    }
+
+    const decay = () => {
+      setHoldProgress((prev) => {
+        if (prev <= 0.005) {
+          return 0
+        }
+        decayFrameRef.current = requestAnimationFrame(decay)
+        return prev * 0.82 // Smooth fluid draining
+      })
+    }
+    decayFrameRef.current = requestAnimationFrame(decay)
+  }
+
+  const startHolding = (e: React.SyntheticEvent) => {
+    if (phase !== 'idle') return
+
+    const nativeEvt = e.nativeEvent
+    if (nativeEvt instanceof MouseEvent && nativeEvt.button !== 0) return
+    if (nativeEvt instanceof KeyboardEvent && nativeEvt.key !== ' ' && nativeEvt.key !== 'Enter') return
+
+    if (decayFrameRef.current) {
+      cancelAnimationFrame(decayFrameRef.current)
+    }
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+    }
+
+    setIsHolding(true)
+    startTimeRef.current = Date.now() - holdProgress * HOLD_DURATION
+
+    const update = () => {
+      const elapsed = Date.now() - startTimeRef.current
+      const p = Math.min(elapsed / HOLD_DURATION, 1)
+      setHoldProgress(p)
+
+      if (p < 1) {
+        animFrameRef.current = requestAnimationFrame(update)
+      } else {
+        setIsHolding(false)
+        setHoldProgress(0)
+        setPhase('council')
+        setRedirectTime(5)
+      }
+    }
+
+    animFrameRef.current = requestAnimationFrame(update)
   }
 
   // Live countdown timer & auto redirect
@@ -287,6 +391,41 @@ export default function LaunchPage() {
 
   return (
     <div className={styles.root} onMouseMove={handleMouseMove}>
+      {/* ── Discrete Top Edge Volume Control Bar (Always Accessible) ── */}
+      <div className={styles.topVolumeControl} title="Adjust Background Music Volume">
+        <button
+          className={styles.volumeIcon}
+          onClick={() => setBgVolume((v) => (v > 0 ? 0 : 0.05))}
+          aria-label="Toggle mute background music"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {bgVolume === 0 ? (
+              <>
+                <line x1="1" y1="1" x2="23" y2="23" />
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+              </>
+            ) : (
+              <>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                {bgVolume > 0.25 && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
+              </>
+            )}
+          </svg>
+        </button>
+        <input
+          type="range"
+          min="0"
+          max="0.5"
+          step="0.01"
+          value={bgVolume}
+          onChange={(e) => setBgVolume(parseFloat(e.target.value))}
+          className={styles.volumeSlider}
+          aria-label="Background music volume"
+        />
+        <span className={styles.volumeText}>{Math.round(bgVolume * 100)}%</span>
+      </div>
+
       {/* ── Background Photo ── */}
       <motion.div
         className={styles.bgWrap}
@@ -302,6 +441,20 @@ export default function LaunchPage() {
           loading="eager"
         />
       </motion.div>
+
+      {/* ── Reactive Kinetic Grid Cursor Effect ── */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none' }}>
+        <KineticGrid
+          background="transparent"
+          dotColor="rgba(255, 255, 255, 0.7)"
+          lineColor="rgba(56, 189, 248, 0.35)"
+          trailColor="#38bdf8"
+          spacing={42}
+          radius={380}
+          strength={4}
+          trail={true}
+        />
+      </div>
 
       {/* ── Gradient overlay ── */}
       <div className={styles.overlay} />
@@ -339,10 +492,10 @@ export default function LaunchPage() {
         className={styles.content}
         animate={{
           opacity: phase === 'idle' ? 1 : 0,
-          scale: phase === 'idle' ? 1 : 0.95,
-          y: phase === 'idle' ? 0 : -20,
+          scale: phase === 'idle' ? 1 : 0.96,
+          y: phase === 'idle' ? 0 : -40,
         }}
-        transition={{ duration: 0.8, ease: EASE_CINEMATIC }}
+        transition={{ duration: 0.85, ease: EASE_CINEMATIC }}
         style={{ pointerEvents: phase === 'idle' ? 'auto' : 'none' }}
       >
         {/* Top eyebrow */}
@@ -377,11 +530,31 @@ export default function LaunchPage() {
           />
         </motion.div>
 
-        {/* Hero headline */}
+        {/* Hero headline with 3D Flip animation (recurring in 5.5s intervals) */}
         <h1 className={styles.headline}>
-          <WordReveal text="Get Ready for" delay={0.3} className={styles.headlineLine1} />
+          <Text3DFlip
+            autoPlay={true}
+            autoPlayDelay={500}
+            repeatInterval={5500}
+            rotateDirection="top"
+            staggerDuration={0.035}
+            textClassName={styles.headlineLine1}
+            flipTextClassName={styles.headlineLine1}
+          >
+            Get Ready for
+          </Text3DFlip>
           <br />
-          <WordReveal text="the Change" delay={0.45} className={styles.headlineLine2} />
+          <Text3DFlip
+            autoPlay={true}
+            autoPlayDelay={750}
+            repeatInterval={5500}
+            rotateDirection="top"
+            staggerDuration={0.035}
+            textClassName={styles.headlineLine2}
+            flipTextClassName={styles.headlineLine2}
+          >
+            the Change
+          </Text3DFlip>
         </h1>
 
         {/* Divider line */}
@@ -403,7 +576,7 @@ export default function LaunchPage() {
           Something new begins now.
         </motion.p>
 
-        {/* ── Launch Button ── */}
+        {/* ── Launch Button (Press & Hold) ── */}
         <motion.div
           className={styles.buttonArea}
           variants={fadeUp}
@@ -411,18 +584,63 @@ export default function LaunchPage() {
           initial="hidden"
           animate="show"
         >
-          <motion.button
-            className={styles.launchBtn}
-            onClick={handleLaunchClick}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.97 }}
-            aria-label="Launch the MCSC portal"
+          {/* Small message tag above button */}
+          <motion.span
+            className={styles.holdMessage}
+            animate={{ opacity: isHolding ? 0.95 : 0.7, y: isHolding ? -2 : 0 }}
           >
-            <span className={styles.launchBtnInner}>
-              <span>Launch</span>
-            </span>
-            <span className={styles.launchBtnGlow} />
-          </motion.button>
+            {isHolding ? 'KEEP HOLDING TO LAUNCH...' : 'PRESS & HOLD'}
+          </motion.span>
+
+          <div className={styles.buttonWrapper}>
+            <motion.button
+              className={`${styles.launchBtn} ${isHolding ? styles.holding : ''}`}
+              onPointerDown={startHolding}
+              onPointerUp={cancelHolding}
+              onPointerLeave={cancelHolding}
+              onPointerCancel={cancelHolding}
+              onMouseDown={startHolding}
+              onMouseUp={cancelHolding}
+              onMouseLeave={cancelHolding}
+              onTouchStart={startHolding}
+              onTouchEnd={cancelHolding}
+              onTouchCancel={cancelHolding}
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') startHolding(e)
+              }}
+              onKeyUp={cancelHolding}
+              animate={{
+                scale: isHolding ? 1.04 + holdProgress * 0.05 : 1,
+              }}
+              transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+              aria-label="Press and hold to launch the MCSC portal"
+              role="button"
+              tabIndex={0}
+            >
+              {/* Animated Progress Fill Bar */}
+              <div
+                className={styles.launchBtnFill}
+                style={{ width: `${holdProgress * 100}%` }}
+              >
+                <div className={styles.fillSpark} />
+              </div>
+
+              {/* Inner Button Content - Only clean LAUNCH text */}
+              <span className={styles.launchBtnInner}>
+                <span className={styles.launchTextMain}>
+                  {isHolding
+                    ? `HOLDING... ${Math.round(holdProgress * 100)}%`
+                    : 'LAUNCH'}
+                </span>
+              </span>
+
+              {/* Ambient Glow Overlay */}
+              <span
+                className={styles.launchBtnGlow}
+                style={{ opacity: 0.3 + holdProgress * 0.7 }}
+              />
+            </motion.button>
+          </div>
         </motion.div>
 
         {/* Side labels */}
@@ -450,16 +668,18 @@ export default function LaunchPage() {
       <footer className={styles.footer}>
       </footer>
 
+
+
       {/* ── COUNCIL MEMBERS 2026 - 2027 PAGE (SINGLE VIEWPORT) ── */}
       <AnimatePresence>
         {phase === 'council' && (
           <motion.div
             key="council-page"
             className={styles.councilPage}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: EASE_CINEMATIC }}
+            initial={{ opacity: 0, y: 55, scale: 0.975 }}
+            animate={{ opacity: 1, y: 0, scale: 1.0 }}
+            exit={{ opacity: 0, y: -35, scale: 0.975 }}
+            transition={{ duration: 0.85, ease: EASE_CINEMATIC }}
           >
             {/* Campus Background Image */}
             <div className={styles.councilBgWrap}>
@@ -499,7 +719,7 @@ export default function LaunchPage() {
               {/* 1. Executive Leadership Section (Chairman & Vice Chairperson — Loads First) */}
               <section className={styles.execSection}>
                 <div className={styles.execRow}>
-                  {/* Card 1: Chairman (Richard Joseph) — Loads First */}
+                  {/* Card 1: Chairman (Richard Joseph) — FocusReveal Animation */}
                   <motion.div
                     className={`${styles.execCard} ${styles.execCard1}`}
                     custom={0}
@@ -507,7 +727,9 @@ export default function LaunchPage() {
                     initial="hidden"
                     animate="show"
                   >
-                    <span className={styles.execBadge1}>CHAIRMAN</span>
+                    <span className={styles.execBadge1}>
+                      <FocusReveal text="CHAIRMAN" as="span" blur={10} transition={{ duration: 0.3, delay: 0.12 }} />
+                    </span>
                     <div className={styles.execImgWrap}>
                       <img
                         src={EXEC_LEADERS[0].image}
@@ -517,12 +739,26 @@ export default function LaunchPage() {
                       />
                     </div>
                     <div className={styles.execInfo}>
-                      <h3 className={styles.execName}>{EXEC_LEADERS[0].name}</h3>
-                      <p className={styles.execRole}>{EXEC_LEADERS[0].role}</p>
+                      <FocusReveal
+                        text={EXEC_LEADERS[0].name}
+                        as="h3"
+                        className={styles.execName}
+                        blur={16}
+                        staggerFrom="start"
+                        transition={{ duration: 0.45, delay: 0.18, staggerChildren: 0.035 }}
+                      />
+                      <FocusReveal
+                        text={EXEC_LEADERS[0].role}
+                        as="p"
+                        className={styles.execRole}
+                        blur={12}
+                        staggerFrom="start"
+                        transition={{ duration: 0.35, delay: 0.3, staggerChildren: 0.025 }}
+                      />
                     </div>
                   </motion.div>
 
-                  {/* Card 2: Vice Chairperson (Agnes Sebastian) — Loads First */}
+                  {/* Card 2: Vice Chairperson (Agnes Sebastian) — FocusReveal Animation */}
                   <motion.div
                     className={`${styles.execCard} ${styles.execCard2}`}
                     custom={1}
@@ -530,7 +766,9 @@ export default function LaunchPage() {
                     initial="hidden"
                     animate="show"
                   >
-                    <span className={styles.execBadge2}>VICE CHAIRPERSON</span>
+                    <span className={styles.execBadge2}>
+                      <FocusReveal text="VICE CHAIRPERSON" as="span" blur={10} transition={{ duration: 0.3, delay: 0.22 }} />
+                    </span>
                     <div className={styles.execImgWrap}>
                       <img
                         src={EXEC_LEADERS[1].image}
@@ -540,8 +778,22 @@ export default function LaunchPage() {
                       />
                     </div>
                     <div className={styles.execInfo}>
-                      <h3 className={styles.execName}>{EXEC_LEADERS[1].name}</h3>
-                      <p className={styles.execRole}>{EXEC_LEADERS[1].role}</p>
+                      <FocusReveal
+                        text={EXEC_LEADERS[1].name}
+                        as="h3"
+                        className={styles.execName}
+                        blur={16}
+                        staggerFrom="start"
+                        transition={{ duration: 0.45, delay: 0.28, staggerChildren: 0.035 }}
+                      />
+                      <FocusReveal
+                        text={EXEC_LEADERS[1].role}
+                        as="p"
+                        className={styles.execRole}
+                        blur={12}
+                        staggerFrom="start"
+                        transition={{ duration: 0.35, delay: 0.4, staggerChildren: 0.025 }}
+                      />
                     </div>
                   </motion.div>
                 </div>
@@ -576,7 +828,7 @@ export default function LaunchPage() {
                 </div>
               </section>
 
-              {/* 3. Big Countdown Timer (Number Only) */}
+              {/* 3. Big Countdown Timer (Number Only in Glass Badge) */}
               <motion.div
                 className={styles.redirectTimerBar}
                 initial={{ opacity: 0, scale: 0.8 }}
