@@ -212,10 +212,18 @@ const commonCardVariant = {
 
 
 
+const getTimerDisplay = (seconds: number): string => {
+  if (seconds === 3) return 'Get'
+  if (seconds === 2) return 'Ready'
+  if (seconds === 1) return 'For the'
+  if (seconds === 0) return 'Change'
+  return String(seconds)
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function LaunchPage() {
   const [phase, setPhase] = useState<'idle' | 'council'>('idle')
-  const [redirectTime, setRedirectTime] = useState(5)
+  const [redirectTime, setRedirectTime] = useState(10)
 
   // Hold States
   const [holdProgress, setHoldProgress] = useState(0)
@@ -355,19 +363,19 @@ export default function LaunchPage() {
         setIsHolding(false)
         setHoldProgress(0)
         setPhase('council')
-        setRedirectTime(5)
+        setRedirectTime(10)
       }
     }
 
     animFrameRef.current = requestAnimationFrame(update)
   }
 
-  // Live countdown timer & auto redirect
+  // Live 10s countdown timer & auto redirect
   useEffect(() => {
     if (phase === 'council') {
       const interval = setInterval(() => {
         setRedirectTime((prev) => {
-          if (prev <= 1) {
+          if (prev <= 0) {
             clearInterval(interval)
             window.location.href = 'https://mcsc.marian.cloud'
             return 0
@@ -716,7 +724,28 @@ export default function LaunchPage() {
                 <div className={styles.councilDivider} />
               </motion.header>
 
-              {/* 1. Executive Leadership Section (Chairman & Vice Chairperson — Loads First) */}
+              {/* 1. 10s Live Countdown Timer (Placed ABOVE Main 2 Executive Cards) */}
+              <motion.div
+                className={styles.redirectTimerBar}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.15, duration: 0.4, ease: SMOOTH_EASE }}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={redirectTime}
+                    className={styles.redirectTimerNum}
+                    initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.92 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                  >
+                    {getTimerDisplay(redirectTime)}
+                  </motion.span>
+                </AnimatePresence>
+              </motion.div>
+
+              {/* 2. Executive Leadership Section (Chairman & Vice Chairperson — Loads First) */}
               <section className={styles.execSection}>
                 <div className={styles.execRow}>
                   {/* Card 1: Chairman (Richard Joseph) — FocusReveal Animation */}
@@ -799,7 +828,7 @@ export default function LaunchPage() {
                 </div>
               </section>
 
-              {/* 2. Council Members Grid (6x3 Single Window Layout) */}
+              {/* 3. Council Members Grid (6x3 Single Window Layout) */}
               <section className={styles.membersSection}>
                 <div className={styles.membersGrid}>
                   {COUNCIL_MEMBERS.map((member, i) => (
@@ -827,18 +856,6 @@ export default function LaunchPage() {
                   ))}
                 </div>
               </section>
-
-              {/* 3. Big Countdown Timer (Number Only in Glass Badge) */}
-              <motion.div
-                className={styles.redirectTimerBar}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.8, duration: 0.4, ease: SMOOTH_EASE }}
-              >
-                <span className={styles.redirectTimerNum}>
-                  {redirectTime}
-                </span>
-              </motion.div>
             </div>
           </motion.div>
         )}

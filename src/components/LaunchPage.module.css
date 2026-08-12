@@ -746,7 +746,8 @@
 /* Executive Leadership Row (Chairman & Vice Chairperson) */
 .execSection {
   width: 100%;
-  margin-bottom: 10px;
+  margin-top: 14px;
+  margin-bottom: 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1025,31 +1026,33 @@
   will-change: transform;
 }
 
-/* ── Big Countdown Timer Bar (Number-Only Glass Badge) ── */
+/* ── 10s Live Countdown Timer Glass Badge (Positioned ABOVE Main 2 Cards) ── */
 .redirectTimerBar {
-  margin-top: -34px;
-  margin-bottom: 22px;
-  transform: translateY(-42px);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  background: rgba(10, 14, 26, 0.88);
-  border: 1.5px solid rgba(249, 115, 22, 0.65);
-  border-radius: 50%;
-  box-shadow: 0 0 40px rgba(249, 115, 22, 0.45), 0 8px 30px rgba(0, 0, 0, 0.75), inset 0 0 20px rgba(249, 115, 22, 0.2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  margin: 10px auto 18px auto;
+  padding: 8px 36px;
+  min-width: 130px;
+  height: 60px;
+  border-radius: 100px;
+  background: rgba(10, 14, 26, 0.92);
+  border: 2px solid rgba(14, 165, 233, 0.75);
+  box-shadow: 0 0 45px rgba(14, 165, 233, 0.55), 0 0 80px rgba(249, 115, 22, 0.3), inset 0 0 20px rgba(14, 165, 233, 0.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   z-index: 10;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .redirectTimerNum {
-  font-family: 'Inter', sans-serif;
-  font-size: 34px;
-  font-weight: 800;
-  color: #f97316;
+  font-family: 'Cormorant Garamond', 'Inter', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #ffffff;
   line-height: 1;
-  text-shadow: 0 0 22px rgba(249, 115, 22, 0.95), 0 0 45px rgba(249, 115, 22, 0.6);
-  letter-spacing: 0.02em;
+  text-shadow: 0 0 20px rgba(56, 189, 248, 1), 0 0 40px rgba(249, 115, 22, 0.7);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
