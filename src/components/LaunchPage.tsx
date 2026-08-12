@@ -251,58 +251,63 @@ export default function LaunchPage() {
 
   // ─── Ambient Background Music (Plays till new site loads) ───────────────
   const bgMusicRef = useRef<HTMLAudioElement | null>(null)
-  const [isPlayingBgMusic, setIsPlayingBgMusic] = useState(false)
   const [bgVolume, setBgVolume] = useState(0.05) // Default 5% volume level
   const bgVolumeRef = useRef(0.05)
   bgVolumeRef.current = bgVolume
 
   useEffect(() => {
-    const audio = new Audio('/audio/ambient-bg.mp3')
+    // Resolve static asset path with Vite base URL for production compatibility
+    const baseUrl = import.meta.env.BASE_URL || '/'
+    const audioUrl = `${baseUrl.replace(/\/$/, '')}/audio/ambient-bg.mp3`
+
+    const audio = new Audio(audioUrl)
     audio.loop = true
     audio.volume = bgVolumeRef.current
     audio.preload = 'auto'
     bgMusicRef.current = audio
 
-    const startPlayback = () => {
+    const attemptPlay = () => {
       if (!bgMusicRef.current) return
       bgMusicRef.current.volume = bgVolumeRef.current
       bgMusicRef.current
         .play()
-        .then(() => {
-          setIsPlayingBgMusic(true)
-        })
         .catch(() => {
-          // Autoplay policy fallback
+          // Autoplay policy prevented playback until user interaction
         })
     }
 
-    startPlayback()
+    attemptPlay()
 
-    const handleUserInteraction = () => {
-      if (!isPlayingBgMusic && bgMusicRef.current) {
-        startPlayback()
+    const handleUserGesture = () => {
+      if (bgMusicRef.current && bgMusicRef.current.paused) {
+        attemptPlay()
       }
     }
 
-    window.addEventListener('click', handleUserInteraction, { once: true })
-    window.addEventListener('pointerdown', handleUserInteraction, { once: true })
-    window.addEventListener('keydown', handleUserInteraction, { once: true })
+    window.addEventListener('click', handleUserGesture)
+    window.addEventListener('pointerdown', handleUserGesture)
+    window.addEventListener('touchstart', handleUserGesture)
+    window.addEventListener('keydown', handleUserGesture)
 
     return () => {
-      window.removeEventListener('click', handleUserInteraction)
-      window.removeEventListener('pointerdown', handleUserInteraction)
-      window.removeEventListener('keydown', handleUserInteraction)
+      window.removeEventListener('click', handleUserGesture)
+      window.removeEventListener('pointerdown', handleUserGesture)
+      window.removeEventListener('touchstart', handleUserGesture)
+      window.removeEventListener('keydown', handleUserGesture)
       if (bgMusicRef.current) {
         bgMusicRef.current.pause()
         bgMusicRef.current = null
       }
     }
-  }, [isPlayingBgMusic])
+  }, []) // Persistent audio lifecycle across re-renders
 
   // Update volume dynamically whenever slider is adjusted
   useEffect(() => {
     if (bgMusicRef.current) {
       bgMusicRef.current.volume = bgVolume
+      if (bgVolume > 0 && bgMusicRef.current.paused) {
+        bgMusicRef.current.play().catch(() => {})
+      }
     }
   }, [bgVolume])
 
