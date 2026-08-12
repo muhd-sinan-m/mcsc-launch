@@ -1031,14 +1031,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 10px auto 18px auto;
-  padding: 8px 36px;
-  min-width: 130px;
-  height: 60px;
+  margin: 10px auto 20px auto;
+  padding: 10px 44px;
+  min-width: 155px;
+  height: 68px;
   border-radius: 100px;
-  background: rgba(10, 14, 26, 0.92);
-  border: 2px solid rgba(14, 165, 233, 0.75);
-  box-shadow: 0 0 45px rgba(14, 165, 233, 0.55), 0 0 80px rgba(249, 115, 22, 0.3), inset 0 0 20px rgba(14, 165, 233, 0.2);
+  background: rgba(8, 12, 22, 0.94);
+  border: 2px solid rgba(14, 165, 233, 0.85);
+  box-shadow: 0 0 50px rgba(14, 165, 233, 0.6), 0 0 90px rgba(249, 115, 22, 0.35), inset 0 0 25px rgba(14, 165, 233, 0.25);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   z-index: 10;
@@ -1046,13 +1046,13 @@
 }
 
 .redirectTimerNum {
-  font-family: 'Cormorant Garamond', 'Inter', serif;
-  font-size: 28px;
-  font-weight: 700;
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 36px;
+  font-weight: 800;
   color: #ffffff;
   line-height: 1;
-  text-shadow: 0 0 20px rgba(56, 189, 248, 1), 0 0 40px rgba(249, 115, 22, 0.7);
-  letter-spacing: 0.12em;
+  text-shadow: 0 0 24px rgba(56, 189, 248, 1), 0 0 45px rgba(249, 115, 22, 0.85);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
